@@ -1,8 +1,19 @@
 name: myproject-local
 
 services:
-  app:
+  # One-shot: installs backend/vendor (gitignored) before PHP services start
+  composer:
     build: ./php
+    image: myproject-local-php:8.3
+    user: "1000:1000"
+    env_file: ./backend.env
+    environment:
+      COMPOSER_HOME: /tmp/composer
+    command: composer install --no-interaction --prefer-dist
+    volumes:
+      - ../backend:/var/www/backend
+
+  app:
     image: myproject-local-php:8.3
     restart: unless-stopped
     user: "1000:1000"
@@ -10,6 +21,8 @@ services:
     volumes:
       - ../backend:/var/www/backend
     depends_on:
+      composer:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -24,7 +37,10 @@ services:
     volumes:
       - ../backend:/var/www/backend
     depends_on:
-      - app
+      composer:
+        condition: service_completed_successfully
+      app:
+        condition: service_started
 
   scheduler:
     image: myproject-local-php:8.3
@@ -35,7 +51,10 @@ services:
     volumes:
       - ../backend:/var/www/backend
     depends_on:
-      - app
+      composer:
+        condition: service_completed_successfully
+      app:
+        condition: service_started
 
   web:
     image: nginx:1.27-alpine
