@@ -1,15 +1,17 @@
 name: myproject-local
 
 services:
-  # One-shot: installs backend/vendor (gitignored) before PHP services start
+  # One-shot: deploys fresh Laravel into backend/ (gitignored) if empty, else composer install
   composer:
     build: ./php
     image: myproject-local-php:8.3
-    user: "1000:1000"
+    # root only to fix ownership of a freshly created backend/; the script drops to uid 1000
+    user: "0:0"
     env_file: ./backend.env
     environment:
       COMPOSER_HOME: /tmp/composer
-    command: composer install --no-interaction --prefer-dist
+      # LARAVEL_VERSION: "^12.0"  # optional version constraint for a fresh install
+    command: deploy-backend
     volumes:
       - ../backend:/var/www/backend
 
